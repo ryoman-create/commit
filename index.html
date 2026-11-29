@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="LifePlanner">
+  <meta name="theme-color" content="#f8fafc">
+  <title>LifePlanner｜シフト一括連動＆自己研鑽管理</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Noto+Sans+JP:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style id="app-custom-style">
+    html, body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .app-shell {
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: #f8fafc;
+      position: relative;
+      box-shadow: 0 0 40px rgba(15, 23, 42, 0.10);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input[type="range"] {
+      accent-color: #4f46e5;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- モバイルファースト・アプリコンテナ (max-width: 480px) -->
+  <div class="app-shell flex flex-col pb-24">
+
+    <!-- トップヘッダー -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[10px] font-extrabold tracking-wider text-indigo-600 uppercase">Student Life Planner</p>
+          <h1 id="headerTitle" class="text-base font-extrabold text-slate-900 truncate leading-tight">今日・日報リスケジュール</h1>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="downloadAppHtml()" class="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-sm transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path></svg>
+            <span>index.html保存</span>
+          </button>
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+            <span>6.5h+</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main id="mainContent" class="flex-1 px-3.5 pt-3.5 space-y-4 overflow-x-hidden"></main>
+
+    <!-- 下部固定ナビゲーション（5タブ） -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 pt-1.5 pb-2 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+      <div class="grid grid-cols-5 gap-0.5">
+        <button data-tab="today" onclick="switchTab('today')" class="nav-btn min-h-[48px] flex flex-col items-center justify-center py-1 rounded-xl transition-colors text-indigo-600 bg-indigo-50/90">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+          <span class="text-[10px] font-bold">今日・日報</span>
+        </button>
+        <button data-tab="shift_bulk" onclick="switchTab('shift_bulk')" class="nav-btn min-h-[48px] flex flex-col items-center justify-center py-1 rounded-xl transition-colors text-slate-400 hover:text-slate-600">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+          <span class="text-[10px] font-bold">シフト一括</span>
+        </button>
+        <button data-tab="calendar" onclick="switchTab('calendar')" class="nav-btn min-h-[48px] flex flex-col items-center justify-center py-1 rounded-xl transition-colors text-slate-400 hover:text-slate-600">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+          <span class="text-[10px] font-bold">カレンダー</span>
+        </button>
+        <button data-tab="roadmap" onclick="switchTab('roadmap')" class="nav-btn min-h-[48px] flex flex-col items-center justify-center py-1 rounded-xl transition-colors text-slate-400 hover:text-slate-600">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+          <span class="text-[10px] font-bold">ロードマップ</span>
+        </button>
+        <button data-tab="analytics" onclick="switchTab('analytics')" class="nav-btn min-h-[48px] flex flex-col items-center justify-center py-1 rounded-xl transition-colors text-slate-400 hover:text-slate-600">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
+          <span class="text-[10px] font-bold">分析・基準</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- カレンダー日付編集用ボトムシートモーダル -->
+  <div id="dayModalBackdrop" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] hidden items-end justify-center" onclick="if(event.target===this) closeDayModal()">
+    <div id="dayModalContent" class="w-full max-w-[480px] bg-white rounded-t-3xl p-5 pb-8 shadow-2xl animate-slide-up max-h-[90dvh] overflow-y-auto"></div>
+  </div>
+
+  <!-- 汎用確認モーダル（alert/confirm代替） -->
+  <div id="confirmModalBackdrop" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] hidden items-center justify-center p-4">
+    <div class="w-full max-w-[360px] bg-white rounded-2xl p-5 shadow-2xl animate-fade-in">
+      <h3 id="confirmModalTitle" class="text-base font-extrabold text-slate-900 mb-2">確認</h3>
+      <p id="confirmModalMessage" class="text-sm text-slate-600 mb-5 leading-relaxed"></p>
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeConfirmModal()" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">キャンセル</button>
+        <button id="confirmModalOkBtn" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[440px] pointer-events-none flex flex-col gap-2"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 定数・初期マスタデータ定義
+    // =========================================================================
+    const STORAGE_KEY = 'studentLifePlanner_v2';
+    const WEEKDAYS_JP = ['日', '月', '火', '水', '木', '金', '土'];
+
+    const MODE_META = {
+      normal: { label: '通常期', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+      exam: { label: 'テスト期', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
+      long_break: { label: '長期休み', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+    };
+
+    const EVENT_META = {
+      none: { label: '特になし', short: '', badge: '' },
+      exam_day: { label: '★試験日', short: '★試', badge: 'bg-rose-100 text-rose-700' },
+      fishing: { label: '釣りご褒美', short: '釣', badge: 'bg-sky-100 text-sky-700' },
+      partner: { label: '彼女優先', short: '彼', badge: 'bg-pink-100 text-pink-700' }
+    };
+
+    // やりたいこと8項目（初期データ）
+    const INITIAL_GOALS = [
+      { id: 'g1', name: '基本情報技術者', category: '自己研鑽', priority: '最優先', deadline: '2026年12月9日試験', status: '進行中', completed: false },
+      { id: 'g2', name: '簿記二級', category: '自己研鑽', priority: '高', deadline: '過去問対策中・2027年1月CBT目標', status: '進行中', completed: false },
+      { id: 'g3', name: '筋トレ', category: '趣味', priority: '習慣', deadline: '週2〜3回・1回1h', status: '維持中', completed: false },
+      { id: 'g4', name: '釣り', category: '趣味', priority: '息抜き', deadline: '月1〜2回', status: '維持中', completed: false },
+      { id: 'g5', name: 'AIセキュリティ開発', category: '自己研鑽', priority: '中', deadline: '2027年3月試作・9月AWS公開', status: '未着手', completed: false },
+      { id: 'g6', name: 'バイト以外の収益', category: '自己研鑽', priority: '中', deadline: '2027年10月初収益・2028年3月安定化', status: '未着手', completed: false },
+      { id: 'g7', name: 'G検定', category: '自己研鑽', priority: '低〜中', deadline: '2027年7月合格目標', status: '未着手', completed: false },
+      { id: 'g8', name: 'AWS認証検定', category: '自己研鑽', priority: '低〜中', deadline: '2027年9月合格目標', status: '未着手', completed: false }
+    ];
+
+    // 17ヶ月ロードマップ（2026年12月〜2028年4月）
+    const INITIAL_ROADMAP = [
+      { ym: '2026-12', label: '2026年12月', modeText: '試験→冬休', defaultMode: 'normal', main: '基本情報12/9→簿記2級', studyTarget: 85, hobbyTarget: 12, intensity: 4.5, done: false },
+      { ym: '2027-01', label: '2027年1月', modeText: '冬休→通常', defaultMode: 'normal', main: '簿記2級CBT＋AI設計', studyTarget: 75, hobbyTarget: 16, intensity: 3.5, done: false },
+      { ym: '2027-02', label: '2027年2月', modeText: 'テスト期①', defaultMode: 'exam', main: '大学テスト最優先', studyTarget: 20, hobbyTarget: 8, intensity: 4.5, done: false },
+      { ym: '2027-03', label: '2027年3月', modeText: '春休み', defaultMode: 'long_break', main: 'AI試作＋収益土台', studyTarget: 120, hobbyTarget: 24, intensity: 3.5, done: false },
+      { ym: '2027-04', label: '2027年4月', modeText: '通常期', defaultMode: 'normal', main: 'G検定開始＋開発保守', studyTarget: 70, hobbyTarget: 16, intensity: 4.0, done: false },
+      { ym: '2027-05', label: '2027年5月', modeText: '通常期', defaultMode: 'normal', main: 'G検定演習＋記事発信', studyTarget: 75, hobbyTarget: 16, intensity: 4.0, done: false },
+      { ym: '2027-06', label: '2027年6月', modeText: 'テスト期②', defaultMode: 'exam', main: '大学テスト最優先', studyTarget: 25, hobbyTarget: 8, intensity: 4.5, done: false },
+      { ym: '2027-07', label: '2027年7月', modeText: '通常期', defaultMode: 'normal', main: 'G検定合格＋収益調査', studyTarget: 80, hobbyTarget: 16, intensity: 4.0, done: false },
+      { ym: '2027-08', label: '2027年8月', modeText: '夏休み', defaultMode: 'long_break', main: 'AWS集中学習', studyTarget: 120, hobbyTarget: 24, intensity: 3.5, done: false },
+      { ym: '2027-09', label: '2027年9月', modeText: '夏休み', defaultMode: 'long_break', main: 'AWS合格＋AI開発AWS実装', studyTarget: 120, hobbyTarget: 24, intensity: 3.5, done: false },
+      { ym: '2027-10', label: '2027年10月', modeText: '通常期', defaultMode: 'normal', main: '初収益0→1達成', studyTarget: 75, hobbyTarget: 16, intensity: 4.0, done: false },
+      { ym: '2027-11', label: '2027年11月', modeText: 'テスト期③', defaultMode: 'exam', main: '大学テスト最優先', studyTarget: 20, hobbyTarget: 8, intensity: 4.5, done: false },
+      { ym: '2027-12', label: '2027年12月', modeText: '通常→冬休', defaultMode: 'normal', main: '収益拡大', studyTarget: 85, hobbyTarget: 16, intensity: 4.0, done: false },
+      { ym: '2028-01', label: '2028年1月', modeText: '冬休→通常', defaultMode: 'normal', main: '収益安定化', studyTarget: 80, hobbyTarget: 16, intensity: 4.0, done: false },
+      { ym: '2028-02', label: '2028年2月', modeText: 'テスト期④', defaultMode: 'exam', main: '大学テスト最優先', studyTarget: 15, hobbyTarget: 8, intensity: 4.5, done: false },
+      { ym: '2028-03', label: '2028年3月', modeText: '春休み', defaultMode: 'long_break', main: 'バイト削減移行', studyTarget: 100, hobbyTarget: 24, intensity: 3.0, done: false },
+      { ym: '2028-04', label: '2028年4月', modeText: '新年度', defaultMode: 'normal', main: '全項目完了・次フェーズ', studyTarget: 70, hobbyTarget: 20, intensity: 3.0, done: false }
+    ];
+
+    // =========================================================================
+    // 2. 日付・スケジュール自動計算エンジン
+    // =========================================================================
+    function parseDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDate(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDays(dateStr, diff) {
+      const dt = parseDate(dateStr);
+      dt.setDate(dt.getDate() + diff);
+      return formatDate(dt);
+    }
+
+    function isWeekend(dateStr) {
+      const dow = parseDate(dateStr).getDay();
+      return dow === 0 || dow === 6;
+    }
+
+    function roundHalf(num) {
+      return Math.round(num * 2) / 2;
+    }
+
+    // 1日の自己研鑽 最低・最高ライン（平日上限3.5h / 休日上限7.0h厳守）
+    function getDailyStudyBounds(dateStr, mode, shiftHours) {
+      const weekend = isWeekend(dateStr);
+      if (mode === 'exam') {
+        return { min: 0.0, max: 1.0 };
+      }
+      if (mode === 'long_break') {
+        const maxH = shiftHours > 0 ? Math.max(1.5, roundHalf(7.0 - shiftHours * 0.6)) : 7.0;
+        return { min: shiftHours > 0 ? 1.0 : 2.0, max: maxH };
+      }
+      // 通常期
+      if (weekend) {
+        const maxH = Math.max(1.0, roundHalf(7.0 - shiftHours * 0.6));
+        return { min: 1.5, max: maxH };
+      }
+      if (shiftHours > 0) {
+        return { min: 0.5, max: 1.0 };
+      }
+      return { min: 1.5, max: 3.5 };
+    }
+
+    // 1日の基本推奨プラン算出（シフト・モード・イベント・筋トレ有無から）
+    function calculateDayPlan(dateStr, mode, shiftHours, eventType, workoutFlag) {
+      const weekend = isWeekend(dateStr);
+      let studyPlan = 2.5;
+      let hobbyPlan = workoutFlag ? 1.0 : 0.0;
+
+      if (mode === 'exam') {
+        studyPlan = shiftHours > 0 ? 0.5 : 1.0;
+        hobbyPlan = workoutFlag ? 0.5 : 0.0;
+      } else if (mode === 'long_break') {
+        if (shiftHours === 0) studyPlan = 5.0;
+        else if (shiftHours <= 5) studyPlan = 3.0;
+        else studyPlan = 2.0;
+      } else {
+        // 通常期
+        if (weekend) {
+          studyPlan = Math.max(1.0, roundHalf(5.0 - shiftHours * 0.6));
+        } else if (shiftHours > 0) {
+          studyPlan = shiftHours <= 3 ? 1.0 : 0.5;
+        } else {
+          studyPlan = 2.5;
+        }
+      }
+
+      // イベントによる優先枠補正
+      if (eventType === 'exam_day') {
+        studyPlan = 2.0;
+        hobbyPlan = 0.0;
+      } else if (eventType === 'fishing') {
+        hobbyPlan = 3.5;
+        studyPlan = Math.min(studyPlan, 1.0);
+      } else if (eventType === 'partner') {
+        studyPlan = Math.min(studyPlan, 1.0);
+        hobbyPlan = 0.0;
+      }
+
+      return {
+        studyPlan: roundHalf(studyPlan),
+        hobbyPlan: roundHalf(hobbyPlan)
+      };
+    }
+
+    // 1ヶ月分の筋トレ（週2〜3回）を自動配置するヘルパー
+    function assignWeeklyWorkoutsForMonth(year, month, dayEntries) {
+      // 週（月曜始まり）ごとにグループ化
+      const weeks = {};
+      dayEntries.forEach(entry => {
+        const dt = parseDate(entry.date);
+        const dow = dt.getDay();
+        const diffToMon = dow === 0 ? -6 : 1 - dow;
+        const monKey = addDays(entry.date, diffToMon);
+        if (!weeks[monKey]) weeks[monKey] = [];
+        weeks[monKey].push(entry);
+      });
+
+      Object.values(weeks).forEach(weekDays => {
+        // 既に日報済みの日の筋トレ実績は保護
+        let workoutCount = weekDays.filter(d => d.report && d.workout).length;
+        const examCount = weekDays.filter(d => d.mode === 'exam').length;
+        const targetPerWeek = examCount >= 4 ? 2 : 3;
+
+        // 未入力日のうち筋トレ配置候補をスコア順にソート（バイトなし平日 > バイトなし休日 > 軽めシフト）
+        const candidates = weekDays
+          .filter(d => !d.report && d.eventType === 'none' && !d.recoveryMode)
+          .sort((a, b) => {
+            const scoreA = (a.shiftHours === 0 ? 0 : 10) + (isWeekend(a.date) ? 2 : 0);
+            const scoreB = (b.shiftHours === 0 ? 0 : 10) + (isWeekend(b.date) ? 2 : 0);
+            return scoreA - scoreB;
+          });
+
+        // 未入力日のworkoutを一旦リセット
+        weekDays.forEach(d => {
+          if (!d.report) d.workout = false;
+        });
+
+        // なるべく連続日を避けて配置
+        const chosenDates = new Set(weekDays.filter(d => d.report && d.workout).map(d => d.date));
+        for (const cand of candidates) {
+          if (workoutCount >= targetPerWeek) break;
+          if (cand.shiftHours > 4) continue; // 5h以上バイトの日は筋トレを入れない
+          const prevDay = addDays(cand.date, -1);
+          const nextDay = addDays(cand.date, 1);
+          if (chosenDates.has(prevDay) || chosenDates.has(nextDay)) continue;
+          cand.workout = true;
+          chosenDates.add(cand.date);
+          workoutCount++;
+        }
+        // まだ目標（最低2回）に届かなければ連続許容で補充
+        for (const cand of candidates) {
+          if (workoutCount >= 2) break;
+          if (cand.workout || cand.shiftHours > 4) continue;
+          cand.workout = true;
+          workoutCount++;
+        }
+      });
+    }
+
+    // パターン名称・タイムライン生成
+    function getPatternAndTimeline(day) {
+      const weekend = isWeekend(day.date);
+      const shift = day.shiftHours;
+      const mode = day.mode;
+
+      let patternName = '';
+      let patternBadge = 'bg-indigo-100 text-indigo-700';
+
+      if (day.eventType === 'exam_day') {
+        patternName = '★資格試験日（本番モード）';
+        patternBadge = 'bg-rose-600 text-white';
+      } else if (day.recoveryMode) {
+        patternName = '回復モード（安全ブレーキ）';
+        patternBadge = 'bg-amber-100 text-amber-800';
+      } else if (mode === 'exam') {
+        patternName = 'テスト期（学業最優先）';
+        patternBadge = 'bg-rose-100 text-rose-700';
+      } else if (mode === 'long_break') {
+        patternName = shift > 0 ? '長期休み（バイト併用）' : '長期休み（集中モード）';
+        patternBadge = 'bg-emerald-100 text-emerald-700';
+      } else if (weekend) {
+        patternName = shift > 0 ? 'パターンC改（休日・バイト）' : 'パターンC（休日）';
+        patternBadge = 'bg-sky-100 text-sky-700';
+      } else if (shift > 0) {
+        patternName = 'パターンB（平日・バイトあり）';
+        patternBadge = 'bg-amber-100 text-amber-700';
+      } else {
+        patternName = 'パターンA（平日・バイトなし）';
+        patternBadge = 'bg-indigo-100 text-indigo-700';
+      }
+
+      let timeline = [];
+      if (day.eventType === 'exam_day') {
+        timeline = [
+          { time: '07:00 - 08:30', task: '起床・朝食・体調チェック（余裕を持って出発）', tag: '生活', color: 'bg-slate-100 text-slate-600' },
+          { time: '09:00 - 11:00', task: `直前最終確認（頻出ポイントのみ・${day.studyPlan}h）`, tag: '研鑽', color: 'bg-indigo-100 text-indigo-700' },
+          { time: '午後', task: '★本番受験（全力を出し切る）', tag: '試験', color: 'bg-rose-600 text-white' },
+          { time: '19:00 - 22:00', task: '彼女とお疲れ会・リフレッシュ', tag: '彼女', color: 'bg-pink-100 text-pink-700' },
+          { time: '24:00', task: '就寝（睡眠7.0h確保）', tag: '睡眠', color: 'bg-slate-200 text-slate-700' }
+        ];
+      } else if (mode === 'exam') {
+        timeline = [
+          { time: '07:00 - 08:00', task: '起床・朝食・支度', tag: '生活', color: 'bg-slate-100 text-slate-600' },
+          { time: '09:00 - 17:00', task: '大学授業・テスト対策（学業最優先）', tag: '学業', color: 'bg-rose-100 text-rose-700' },
+          ...(shift > 0
+            ? [{ time: '17:30 - 21:30', task: `アルバイト（${shift}h）`, tag: 'バイト', color: 'bg-amber-100 text-amber-800' }]
+            : [{ time: '17:30 - 18:00', task: day.workout ? '筋トレ短縮（0.5h・維持のみ）' : '小休憩・テスト復習', tag: day.workout ? '筋トレ' : '学業', color: day.workout ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' }]),
+          { time: '18:30 - 20:30', task: `テスト勉強（資格研鑽は最小限 ${day.studyPlan}h）`, tag: '学業', color: 'bg-rose-100 text-rose-700' },
+          { time: '21:00 - 22:00', task: '彼女との時間（固定枠）', tag: '彼女', color: 'bg-pink-100 text-pink-700' },
+          { time: '24:00', task: '就寝（睡眠6.5h以上死守）', tag: '睡眠', color: 'bg-slate-200 text-slate-700' }
+        ];
+      } else if (mode === 'long_break') {
+        timeline = [
+          { time: '07:00 - 08:30', task: '起床・朝食・家事', tag: '生活', color: 'bg-slate-100 text-slate-600' },
+          { time: '09:00 - 12:30', task: `推奨 自己研鑽 集中枠（日計 ${day.studyPlan}h）`, tag: '研鑽', color: 'bg-indigo-100 text-indigo-700' },
+          ...(shift > 0
+            ? [{ time: '13:30 - 19:30', task: `アルバイト（${shift}h）`, tag: 'バイト', color: 'bg-amber-100 text-amber-800' }]
+            : [{ time: '14:00 - 16:30', task: day.workout ? '筋トレ（1.0h）＋開発・過去問' : '開発・過去問演習 / リフレッシュ', tag: day.workout ? '筋トレ' : '研鑽', color: day.workout ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700' }]),
+          { time: '21:00 - 22:00', task: '彼女との時間（固定枠・オフライン）', tag: '彼女', color: 'bg-pink-100 text-pink-700' },
+          { time: '24:00', task: '就寝（睡眠7.0h目標）', tag: '睡眠', color: 'bg-slate-200 text-slate-700' }
+        ];
+      } else if (weekend) {
+        timeline = [
+          { time: '07:00 - 08:30', task: '起床・朝食・家事', tag: '生活', color: 'bg-slate-100 text-slate-600' },
+          day.eventType === 'fishing'
+            ? { time: '06:00 - 12:00', task: 'ご褒美の釣り（午前リフレッシュ）', tag: '釣り', color: 'bg-sky-100 text-sky-700' }
+            : { time: '08:30 - 12:00', task: `推奨 自己研鑽（日計 ${day.studyPlan}h）`, tag: '研鑽', color: 'bg-indigo-100 text-indigo-700' },
+          ...(shift > 0
+            ? [{ time: '13:00 - 18:00', task: `アルバイト（${shift}h）`, tag: 'バイト', color: 'bg-amber-100 text-amber-800' }]
+            : [{ time: '13:30 - 15:00', task: day.workout ? '筋トレ（1.0h）＋シャワー' : '休憩・買い物', tag: day.workout ? '筋トレ' : '生活', color: day.workout ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600' }]),
+          { time: '16:00 - 22:00', task: '彼女との時間・夕食・団らん（21-22時固定）', tag: '彼女', color: 'bg-pink-100 text-pink-700' },
+          { time: '24:00', task: '就寝（睡眠7.0h目標）', tag: '睡眠', color: 'bg-slate-200 text-slate-700' }
+        ];
+      } else if (shift > 0) {
+        // パターンB：平日バイトあり
+        timeline = [
+          { time: '07:00 - 08:00', task: '起床・朝食・支度', tag: '生活', color: 'bg-slate-100 text-slate-600' },
+          { time: '08:00 - 09:00', task: `通学スキマで過去問アプリ（${day.studyPlan}h）`, tag: '研鑽', color: 'bg-indigo-100 text-indigo-700' },
+          { time: '09:00 - 16:00', task: '大学授業・課題', tag: '学業', color: 'bg-sky-100 text-sky-700' },
+          { time: '16:30 - 21:30', task: `アルバイト（${shift}h）`, tag: 'バイト', color: 'bg-amber-100 text-amber-800' },
+          { time: '21:30 - 22:30', task: '帰宅・夕食・彼女と団らん（無理せず休む）', tag: '彼女', color: 'bg-pink-100 text-pink-700' },
+          { time: '24:00', task: '就寝（睡眠6.5h以上死守）', tag: '睡眠', color: 'bg-slate-200 text-slate-700' }
+        ];
+      } else {
+        // パターンA：平日バイトなし
+        timeline = [
+          { time: '07:00 - 08:00', task: '起床・朝食（同棲の朝時間）', tag: '生活', color: 'bg-slate-100 text-slate-600' },
+          { time: '08:00 - 09:00', task: '通学スキマ暗記（0.5h）', tag: '研鑽', color: 'bg-indigo-100 text-indigo-700' },
+          { time: '09:00 - 16:30', task: '大学授業・課題', tag: '学業', color: 'bg-sky-100 text-sky-700' },
+          ...(day.workout && !day.recoveryMode
+            ? [{ time: '16:30 - 17:30', task: '筋トレ（1.0h）', tag: '筋トレ', color: 'bg-emerald-100 text-emerald-700' }]
+            : [{ time: '16:30 - 17:30', task: day.recoveryMode ? '休憩（回復モードで筋トレ休止）' : '帰宅・リフレッシュ', tag: '生活', color: 'bg-slate-100 text-slate-600' }]),
+          { time: '18:30 - 20:00', task: `推奨 自己研鑽（日計 ${day.studyPlan}h）`, tag: '研鑽', color: 'bg-indigo-100 text-indigo-700' },
+          { time: '21:00 - 22:00', task: '彼女との団らん時間（固定枠）', tag: '彼女', color: 'bg-pink-100 text-pink-700' },
+          { time: '24:00', task: '就寝（睡眠7.0h目標）', tag: '睡眠', color: 'bg-slate-200 text-slate-700' }
+        ];
+      }
+
+      return { patternName, patternBadge, timeline };
+    }
+
+    // 2026年12月の初期データ構築（12/1=火曜、バイト合計62h）
+    function buildInitialDecember2026() {
+      const days = {};
+      const shiftMap = {
+        '2026-12-01': 5, '2026-12-03': 5, '2026-12-07': 5, '2026-12-10': 5,
+        '2026-12-14': 5, '2026-12-16': 5, '2026-12-18': 5, '2026-12-21': 5,
+        '2026-12-23': 5, '2026-12-25': 5, '2026-12-28': 6, '2026-12-30': 6
+      };
+      const memoMap = {
+        '2026-12-01': '基本情報 過去問アプリ中心',
+        '2026-12-02': '基本情報 過去問演習＋筋トレ',
+        '2026-12-05': '基本情報 模試通し演習',
+        '2026-12-06': '基本情報 弱点総仕上げ',
+        '2026-12-08': '試験前日・最終確認のみ＆早寝死守',
+        '2026-12-09': '★基本情報技術者試験日（夜：彼女とお疲れ会）',
+        '2026-12-10': '試験翌日・リフレッシュ＆バイト',
+        '2026-12-11': '簿記二級 過去問対策へ本格シフト',
+        '2026-12-12': 'ご褒美の釣り（午前）＋夕方〜彼女',
+        '2026-12-24': 'クリスマスイブ優先（彼女）',
+        '2026-12-26': '冬休みスタート・簿記二級仕上げ',
+        '2026-12-28': '簿記二級＋AIセキュリティ設計メモ',
+        '2026-12-31': '大晦日・彼女と年越し'
+      };
+
+      const entryList = [];
+      for (let d = 1; d <= 31; d++) {
+        const ds = `2026-12-${String(d).padStart(2, '0')}`;
+        const mode = d >= 26 ? 'long_break' : 'normal';
+        const shiftHours = shiftMap[ds] || 0;
+        let eventType = 'none';
+        if (ds === '2026-12-09') eventType = 'exam_day';
+        else if (ds === '2026-12-12') eventType = 'fishing';
+        else if (ds === '2026-12-24' || ds === '2026-12-31') eventType = 'partner';
+
+        const obj = {
+          date: ds,
+          mode,
+          shiftHours,
+          studyPlan: 0,
+          hobbyPlan: 0,
+          workout: false,
+          eventType,
+          memo: memoMap[ds] || (d <= 8 ? '基本情報直前対策＋簿記維持' : '簿記二級 過去問演習'),
+          adjustedReason: '',
+          recoveryMode: false,
+          report: null
+        };
+        days[ds] = obj;
+        entryList.push(obj);
+      }
+
+      // 週2〜3回の筋トレを自動配置
+      assignWeeklyWorkoutsForMonth(2026, 12, entryList);
+
+      // 各日の推奨時間を計算
+      entryList.forEach(obj => {
+        const plan = calculateDayPlan(obj.date, obj.mode, obj.shiftHours, obj.eventType, obj.workout);
+        obj.studyPlan = plan.studyPlan;
+        obj.hobbyPlan = plan.hobbyPlan;
+        if (obj.date === '2026-12-10') obj.studyPlan = 0.0;
+        if (obj.date === '2026-12-31') { obj.studyPlan = 0.0; obj.hobbyPlan = 0.0; obj.workout = false; }
+      });
+
+      return days;
+    }
+
+    // =========================================================================
+    // 3. 状態管理（localStorage永続化）＋ シフト一括入力用ドラフト
+    // =========================================================================
+    function createInitialState() {
+      return {
+        activeTab: 'today',
+        selectedDate: '2026-12-01',
+        calendarYear: 2026,
+        calendarMonth: 12,
+        bulkYm: '2026-12',
+        goals: JSON.parse(JSON.stringify(INITIAL_GOALS)),
+        roadmap: JSON.parse(JSON.stringify(INITIAL_ROADMAP)),
+        days: buildInitialDecember2026(),
+        lastRescheduleResult: null,
+        lastBulkConfirmSummary: null
+      };
+    }
+
+    let state = loadState();
+    let confirmCallback = null;
+
+    // シフト一括タブ専用の一時状態（ドラフト）
+    let bulkUI = {
+      ym: null,
+      activeStamp: 5,       // 0, 4, 5, 6, 8, 'custom'
+      customHours: 3.5,
+      draftMode: 'normal',
+      draftShifts: {},      // { '2026-12-01': 5, ... }
+      selectedWeekdays: [1, 3, 5], // 曜日一括セット用（月・水・金）
+      weekdayHours: 5,
+      dirty: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.goals || !parsed.roadmap || !parsed.days) return createInitialState();
+        return parsed;
+      } catch (e) {
+        console.error('loadState error:', e);
+        return createInitialState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('saveState error:', e);
+        showToast('ローカル保存に失敗しました', 'error');
+      }
+    }
+
+    function getOrCreateDay(dateStr) {
+      if (state.days[dateStr]) return state.days[dateStr];
+      const ym = dateStr.slice(0, 7);
+      const rm = state.roadmap.find(r => r.ym === ym);
+      const mode = rm ? rm.defaultMode : 'normal';
+      const dow = parseDate(dateStr).getDay();
+      const defaultWorkout = (mode !== 'exam') && (dow === 2 || dow === 5 || dow === 0);
+      const plan = calculateDayPlan(dateStr, mode, 0, 'none', defaultWorkout);
+      state.days[dateStr] = {
+        date: dateStr,
+        mode,
+        shiftHours: 0,
+        studyPlan: plan.studyPlan,
+        hobbyPlan: plan.hobbyPlan,
+        workout: defaultWorkout,
+        eventType: 'none',
+        memo: rm ? rm.main : '',
+        adjustedReason: '',
+        recoveryMode: false,
+        report: null
+      };
+      return state.days[dateStr];
+    }
+
+    // シフト一括タブのドラフトを現在の月のデータから初期化
+    function initBulkDraftForMonth(ym, force = false) {
+      if (!force && bulkUI.ym === ym) return;
+      const [y, m] = ym.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const rm = state.roadmap.find(r => r.ym === ym);
+
+      const drafts = {};
+      let modeCounts = { normal: 0, exam: 0, long_break: 0 };
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${ym}-${String(d).padStart(2, '0')}`;
+        const day = getOrCreateDay(ds);
+        drafts[ds] = day.shiftHours;
+        modeCounts[day.mode] = (modeCounts[day.mode] || 0) + 1;
+      }
+      // 複数モードが混在する月（例：12月の通常期＋冬休み）は「既存維持」を初期選択にする
+      const activeModeKinds = Object.values(modeCounts).filter(c => c > 0).length;
+      let dominantMode = rm ? rm.defaultMode : 'normal';
+      if (activeModeKinds > 1) {
+        dominantMode = 'keep';
+      } else if (modeCounts.exam > 0) {
+        dominantMode = 'exam';
+      } else if (modeCounts.long_break > 0) {
+        dominantMode = 'long_break';
+      }
+
+      bulkUI.ym = ym;
+      bulkUI.draftShifts = drafts;
+      bulkUI.draftMode = dominantMode;
+      bulkUI.dirty = false;
+    }
+
+    // =========================================================================
+    // 4. 集計ロジック（月間・週間キャパシティ）
+    // =========================================================================
+    function getMonthSummary(year, month) {
+      const ym = `${year}-${String(month).padStart(2, '0')}`;
+      const daysInMonth = new Date(year, month, 0).getDate();
+      let shiftTotal = 0;
+      let shiftDays = 0;
+      let studyPlanTotal = 0;
+      let studyActualTotal = 0;
+      let hobbyPlanTotal = 0;
+      let hobbyActualTotal = 0;
+      let sleepSum = 0;
+      let sleepCount = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${ym}-${String(d).padStart(2, '0')}`;
+        const day = getOrCreateDay(ds);
+        const s = day.report ? day.report.shiftActual : day.shiftHours;
+        shiftTotal += s;
+        if (s > 0) shiftDays++;
+        studyPlanTotal += day.studyPlan;
+        hobbyPlanTotal += day.hobbyPlan;
+        if (day.report) {
+          studyActualTotal += day.report.studyActual;
+          hobbyActualTotal += day.report.hobbyActual;
+          sleepSum += day.report.sleepHours;
+          sleepCount++;
+        }
+      }
+
+      const rm = state.roadmap.find(r => r.ym === ym);
+      return {
+        ym,
+        shiftTotal: roundHalf(shiftTotal),
+        shiftDays,
+        studyPlanTotal: roundHalf(studyPlanTotal),
+        studyActualTotal: roundHalf(studyActualTotal),
+        studyTarget: rm ? rm.studyTarget : roundHalf(studyPlanTotal),
+        hobbyPlanTotal: roundHalf(hobbyPlanTotal),
+        hobbyActualTotal: roundHalf(hobbyActualTotal),
+        hobbyTarget: rm ? rm.hobbyTarget : roundHalf(hobbyPlanTotal),
+        avgSleep: sleepCount > 0 ? +(sleepSum / sleepCount).toFixed(1) : null
+      };
+    }
+
+    function getWeekCapacity(centerDateStr) {
+      const dt = parseDate(centerDateStr);
+      const dow = dt.getDay();
+      const diffToMon = dow === 0 ? -6 : 1 - dow;
+      const monday = addDays(centerDateStr, diffToMon);
+
+      let shiftWeek = 0;
+      let studyWeek = 0;
+      let hobbyWeek = 0;
+      let examDays = 0;
+      let breakDays = 0;
+
+      for (let i = 0; i < 7; i++) {
+        const ds = addDays(monday, i);
+        const day = getOrCreateDay(ds);
+        shiftWeek += (day.report ? day.report.shiftActual : day.shiftHours);
+        studyWeek += (day.report ? day.report.studyActual : day.studyPlan);
+        hobbyWeek += (day.report ? day.report.hobbyActual : day.hobbyPlan);
+        if (day.mode === 'exam') examDays++;
+        if (day.mode === 'long_break') breakDays++;
+      }
+
+      const sleepFixed = 49;
+      const lifeFixed = 21;
+      const partnerFixed = 12;
+      let studyUniFixed = 25;
+      if (examDays >= 3) studyUniFixed = 42;
+      else if (breakDays >= 4) studyUniFixed = 4;
+
+      const fixedTotal = sleepFixed + lifeFixed + partnerFixed + studyUniFixed + shiftWeek;
+      const wantTotal = roundHalf(studyWeek + hobbyWeek);
+      const totalOccupied = roundHalf(fixedTotal + wantTotal);
+      const occupancyPct = Math.round((totalOccupied / 168) * 100);
+      const freeMargin = Math.max(0, roundHalf(168 - totalOccupied));
+
+      return {
+        monday,
+        sunday: addDays(monday, 6),
+        shiftWeek: roundHalf(shiftWeek),
+        studyWeek: roundHalf(studyWeek),
+        hobbyWeek: roundHalf(hobbyWeek),
+        wantTotal,
+        sleepFixed,
+        lifeFixed,
+        partnerFixed,
+        studyUniFixed,
+        totalOccupied,
+        occupancyPct,
+        freeMargin
+      };
+    }
+
+    // ドラフト状態の月間リアルタイム試算
+    function calcBulkDraftPreview() {
+      const ym = bulkUI.ym;
+      const [y, m] = ym.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      let shiftTotal = 0;
+      let shiftDays = 0;
+      let estStudyTotal = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${ym}-${String(d).padStart(2, '0')}`;
+        const existing = getOrCreateDay(ds);
+        const shiftH = bulkUI.draftShifts[ds] || 0;
+        shiftTotal += shiftH;
+        if (shiftH > 0) shiftDays++;
+
+        if (existing.report) {
+          estStudyTotal += existing.report.studyActual;
+        } else {
+          const effMode = bulkUI.draftMode === 'keep' ? existing.mode : bulkUI.draftMode;
+          const plan = calculateDayPlan(ds, effMode, shiftH, existing.eventType, false);
+          estStudyTotal += plan.studyPlan;
+        }
+      }
+
+      // 月間稼働強度（1.0〜5.0の5段階）算出
+      let intensity = 2.5;
+      if (bulkUI.draftMode === 'exam') {
+        intensity = shiftTotal > 40 ? 5.0 : 4.5;
+      } else if (bulkUI.draftMode === 'long_break') {
+        intensity = shiftTotal > 85 ? 4.5 : shiftTotal > 65 ? 3.5 : 3.0;
+      } else {
+        // 通常期
+        if (shiftTotal > 85) intensity = 5.0;
+        else if (shiftTotal > 75) intensity = 4.5;
+        else if (shiftTotal >= 55) intensity = 4.0;
+        else if (shiftTotal >= 35) intensity = 3.5;
+        else intensity = 3.0;
+      }
+
+      return {
+        shiftTotal: roundHalf(shiftTotal),
+        shiftDays,
+        estStudyTotal: roundHalf(estStudyTotal),
+        intensity
+      };
+    }
+
+    // =========================================================================
+    // 5. ★ コア機能A：日報保存＆翌日以降自動リスケジュール
+    // =========================================================================
+    function handleSaveDailyReport() {
+      const ds = state.selectedDate;
+      const day = getOrCreateDay(ds);
+
+      const shiftActual = parseFloat(document.getElementById('repShift').dataset.val);
+      const studyActual = parseFloat(document.getElementById('repStudy').dataset.val);
+      const hobbyActual = parseFloat(document.getElementById('repHobby').dataset.val);
+      const sleepHours = parseFloat(document.getElementById('repSleep').value);
+      const fatigue = parseInt(document.getElementById('repFatigue').dataset.val, 10);
+      const note = document.getElementById('repNote').value.trim();
+
+      // 再保存時の二重リスケジュールを防ぐため、既存日報がある場合は前回実績との差分で計算
+      const isReSave = !!day.report;
+      const baselineStudy = isReSave ? day.report.studyActual : day.studyPlan;
+      const changes = [];
+      const alerts = [];
+
+      // バイト実績が事前シフトと異なれば更新
+      if (shiftActual !== day.shiftHours) {
+        changes.push({
+          type: 'shift',
+          text: `バイト実績に合わせ、シフトを ${day.shiftHours}h → ${shiftActual}h に更新しました。`
+        });
+        day.shiftHours = shiftActual;
+      }
+
+      day.report = {
+        savedAt: new Date().toISOString(),
+        shiftActual,
+        studyActual,
+        hobbyActual,
+        sleepHours,
+        fatigue,
+        note
+      };
+
+      // (1) 睡眠・疲労ブレーキ：睡眠6.5h未満 OR 疲労度4以上
+      const tomorrowStr = addDays(ds, 1);
+      const tomorrow = getOrCreateDay(tomorrowStr);
+      let brakeApplied = false;
+
+      if (sleepHours < 6.5 || fatigue >= 4) {
+        brakeApplied = true;
+        const beforePlan = tomorrow.studyPlan;
+        const compressed = tomorrow.shiftHours > 0 ? 0.5 : 1.0;
+        tomorrow.recoveryMode = true;
+        tomorrow.workout = false;
+        tomorrow.hobbyPlan = 0.0;
+        if (tomorrow.studyPlan > compressed) {
+          tomorrow.studyPlan = compressed;
+        }
+        const reasonParts = [];
+        if (sleepHours < 6.5) reasonParts.push(`睡眠${sleepHours}h`);
+        if (fatigue >= 4) reasonParts.push(`疲労${fatigue}/5`);
+        tomorrow.adjustedReason = `回復モード(${reasonParts.join('・')})`;
+
+        changes.push({
+          type: 'brake',
+          text: `【睡眠・疲労ブレーキ】翌日 ${tomorrowStr.slice(5)} を回復モードへ切替。研鑽を ${beforePlan}h → ${tomorrow.studyPlan}h に圧縮し、筋トレを休止しました。`
+        });
+      } else if (tomorrow.recoveryMode && !tomorrow.report) {
+        // 睡眠・疲労が正常値へ修正された場合は翌日の回復モードを解除し、標準プランへ戻す
+        tomorrow.recoveryMode = false;
+        const restored = calculateDayPlan(tomorrowStr, tomorrow.mode, tomorrow.shiftHours, tomorrow.eventType, tomorrow.workout);
+        tomorrow.studyPlan = restored.studyPlan;
+        tomorrow.hobbyPlan = restored.hobbyPlan;
+        tomorrow.adjustedReason = '';
+        changes.push({
+          type: 'ok',
+          text: `翌日 ${tomorrowStr.slice(5)} の回復モードを解除し、標準プラン（研鑽 ${restored.studyPlan}h）に戻しました。`
+        });
+      }
+
+      // (2) 遅れリカバリー / 前倒し貯金
+      const diff = roundHalf(studyActual - baselineStudy);
+
+      if (diff < 0) {
+        let deficit = Math.abs(diff);
+        const startOffset = brakeApplied ? 2 : 1;
+
+        for (let offset = startOffset; offset <= 7 && deficit > 0; offset++) {
+          const targetStr = addDays(ds, offset);
+          const target = getOrCreateDay(targetStr);
+          if (target.report || target.recoveryMode || target.mode === 'exam' || target.eventType === 'exam_day') continue;
+
+          // バイトなし日 または 休日 に自動分散上乗せ
+          const isCandidate = target.shiftHours === 0 || isWeekend(targetStr);
+          if (!isCandidate) continue;
+
+          const bounds = getDailyStudyBounds(targetStr, target.mode, target.shiftHours);
+          const room = roundHalf(bounds.max - target.studyPlan);
+          if (room > 0) {
+            const addAmt = Math.min(deficit, room);
+            const before = target.studyPlan;
+            target.studyPlan = roundHalf(target.studyPlan + addAmt);
+            target.adjustedReason = `遅れリカバリー(+${addAmt}h)`;
+            deficit = roundHalf(deficit - addAmt);
+
+            changes.push({
+              type: 'recovery',
+              text: `【遅れリカバリー】${targetStr.slice(5)} の研鑽を ${before}h → ${target.studyPlan}h (+${addAmt}h) に自動上乗せ（上限${bounds.max}h厳守）。`
+            });
+          }
+        }
+        if (deficit > 0) {
+          alerts.push(`不足分のうち ${deficit}h は直近7日の上限枠を超えるため、睡眠優先で切り捨てました。`);
+        }
+      } else if (diff > 0) {
+        let surplus = diff;
+        for (let offset = 1; offset <= 7 && surplus > 0; offset++) {
+          const targetStr = addDays(ds, offset);
+          const target = getOrCreateDay(targetStr);
+          if (target.report || target.mode === 'exam' || target.eventType === 'exam_day') continue;
+
+          const bounds = getDailyStudyBounds(targetStr, target.mode, target.shiftHours);
+          const reducible = roundHalf(target.studyPlan - bounds.min);
+          if (reducible > 0) {
+            const subAmt = Math.min(surplus, reducible);
+            const before = target.studyPlan;
+            target.studyPlan = roundHalf(target.studyPlan - subAmt);
+            target.adjustedReason = `前倒し貯金(-${subAmt}h)`;
+            surplus = roundHalf(surplus - subAmt);
+
+            changes.push({
+              type: 'surplus',
+              text: `【前倒し貯金】${targetStr.slice(5)} の研鑽予定を ${before}h → ${target.studyPlan}h (-${subAmt}h) に軽減して余白を作りました！`
+            });
+          }
+        }
+      }
+
+      // 過負荷チェック
+      const [y, m] = ds.split('-').map(Number);
+      const mSum = getMonthSummary(y, m);
+      const wCap = getWeekCapacity(ds);
+      if (mSum.shiftTotal > 80) {
+        alerts.push(`今月のバイト合計が ${mSum.shiftTotal}h で月80h上限を超過しています。`);
+      }
+      if (wCap.occupancyPct > 92) {
+        alerts.push(`今週の稼働率が ${wCap.occupancyPct}%（危険ライン92%超）です。無理せず最低ラインへ調整してください。`);
+      }
+
+      if (changes.length === 0) {
+        changes.push({
+          type: 'ok',
+          text: '予定通りの完璧なペースです！翌日以降のスケジュール変更はありません。'
+        });
+      }
+
+      state.lastRescheduleResult = {
+        date: ds,
+        savedAt: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }),
+        changes,
+        alerts
+      };
+
+      // シフト一括ドラフトも同期
+      if (bulkUI.ym === ds.slice(0, 7)) {
+        bulkUI.draftShifts[ds] = shiftActual;
+      }
+
+      saveState();
+      renderCurrentTab();
+      showToast('日報を保存し、翌日以降を再計算しました', 'success');
+    }
+
+    // =========================================================================
+    // 6. ★ コア機能B：シフト1ヶ月一括確定＆スケジュール自動生成
+    // =========================================================================
+    function handleConfirmBulkMonth() {
+      const ym = bulkUI.ym;
+      const [y, m] = ym.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+
+      const monthEntries = [];
+      let protectedCount = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${ym}-${String(d).padStart(2, '0')}`;
+        const day = getOrCreateDay(ds);
+        if (day.report) {
+          // 日報入力済みの日は実績を保護
+          protectedCount++;
+        } else {
+          day.shiftHours = bulkUI.draftShifts[ds] || 0;
+          if (bulkUI.draftMode !== 'keep') {
+            day.mode = bulkUI.draftMode;
+          }
+          day.adjustedReason = '';
+          day.recoveryMode = false;
+        }
+        monthEntries.push(day);
+      }
+
+      // 筋トレ（週2〜3回）を一括自動配置
+      assignWeeklyWorkoutsForMonth(y, m, monthEntries);
+
+      // 未入力日の推奨研鑽時間・趣味時間を一括再計算
+      let totalShift = 0;
+      let shiftDays = 0;
+      let totalStudyPlan = 0;
+      let workoutDays = 0;
+
+      monthEntries.forEach(day => {
+        if (!day.report) {
+          const plan = calculateDayPlan(day.date, day.mode, day.shiftHours, day.eventType, day.workout);
+          day.studyPlan = plan.studyPlan;
+          day.hobbyPlan = plan.hobbyPlan;
+        }
+        const s = day.report ? day.report.shiftActual : day.shiftHours;
+        totalShift += s;
+        if (s > 0) shiftDays++;
+        totalStudyPlan += day.studyPlan;
+        if (day.workout) workoutDays++;
+      });
+
+      totalShift = roundHalf(totalShift);
+      totalStudyPlan = roundHalf(totalStudyPlan);
+      const overloadWarning = totalShift > 80
+        ? `⚠️ 月間バイト合計が ${totalShift}h（上限80hを ${roundHalf(totalShift - 80)}h 超過）しています。睡眠6.5hとテスト対策を圧迫する恐れがあります。`
+        : '';
+
+      state.lastBulkConfirmSummary = {
+        ym,
+        label: `${y}年${m}月`,
+        modeLabel: bulkUI.draftMode === 'keep' ? '既存維持' : MODE_META[bulkUI.draftMode].label,
+        shiftDays,
+        totalShift,
+        totalStudyPlan,
+        workoutDays,
+        protectedCount,
+        overloadWarning,
+        confirmedAt: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
+      };
+
+      bulkUI.dirty = false;
+      state.calendarYear = y;
+      state.calendarMonth = m;
+      saveState();
+      renderCurrentTab();
+      showToast(`${y}年${m}月のシフトを確定し、全日スケジュールを再生成しました`, overloadWarning ? 'warn' : 'success');
+    }
+
+    // =========================================================================
+    // 7. タブ切り替え・メインレンダリング
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      if (tab === 'shift_bulk') {
+        initBulkDraftForMonth(state.bulkYm, false);
+      }
+      saveState();
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrentTab() {
+      const titles = {
+        today: '今日・日報リスケジュール',
+        shift_bulk: 'バイトシフト1ヶ月一括入力',
+        calendar: '月間スケジュールカレンダー',
+        roadmap: 'ロードマップ（〜2028/04）',
+        analytics: 'キャパ分析・運用基準'
+      };
+      document.getElementById('headerTitle').textContent = titles[state.activeTab] || '';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isAct = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-btn min-h-[48px] flex flex-col items-center justify-center py-1 rounded-xl transition-colors ${
+          isAct ? 'text-indigo-600 bg-indigo-50/90' : 'text-slate-400 hover:text-slate-600'
+        }`;
+      });
+
+      const main = document.getElementById('mainContent');
+      if (state.activeTab === 'today') main.innerHTML = renderTodayTab();
+      else if (state.activeTab === 'shift_bulk') {
+        initBulkDraftForMonth(state.bulkYm, false);
+        main.innerHTML = renderShiftBulkTab();
+      }
+      else if (state.activeTab === 'calendar') main.innerHTML = renderCalendarTab();
+      else if (state.activeTab === 'roadmap') main.innerHTML = renderRoadmapTab();
+      else if (state.activeTab === 'analytics') main.innerHTML = renderAnalyticsTab();
+    }
+
+    // =========================================================================
+    // 8. タブ1：「今日・日報」
+    // =========================================================================
+    function changeSelectedDate(diff) {
+      state.selectedDate = addDays(state.selectedDate, diff);
+      state.lastRescheduleResult = null;
+      saveState();
+      renderCurrentTab();
+    }
+
+    function jumpToDec1OrToday() {
+      state.selectedDate = '2026-12-01';
+      state.lastRescheduleResult = null;
+      saveState();
+      renderCurrentTab();
+    }
+
+    function onPickDate(val) {
+      if (!val) return;
+      state.selectedDate = val;
+      state.lastRescheduleResult = null;
+      saveState();
+      renderCurrentTab();
+    }
+
+    function stepValue(id, delta, min, max) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      let cur = parseFloat(el.dataset.val);
+      cur = Math.min(max, Math.max(min, roundHalf(cur + delta)));
+      el.dataset.val = cur;
+      el.textContent = cur.toFixed(1) + 'h';
+    }
+
+    function selectFatigue(level) {
+      const wrap = document.getElementById('repFatigue');
+      if (!wrap) return;
+      wrap.dataset.val = level;
+      wrap.querySelectorAll('button').forEach(b => {
+        const v = parseInt(b.dataset.level, 10);
+        const active = v === level;
+        const color = v >= 4 ? 'bg-rose-600 text-white border-rose-600' : 'bg-indigo-600 text-white border-indigo-600';
+        b.className = `flex-1 min-h-[44px] rounded-xl text-sm font-extrabold border transition ${
+          active ? color + ' shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200'
+        }`;
+      });
+    }
+
+    function onSleepRangeInput(val) {
+      const num = parseFloat(val);
+      const label = document.getElementById('repSleepVal');
+      const warn = document.getElementById('sleepWarnText');
+      if (label) {
+        label.textContent = `${num.toFixed(1)}h`;
+        label.className = `text-base font-extrabold ${num < 6.5 ? 'text-rose-600' : 'text-emerald-600'}`;
+      }
+      if (warn) warn.classList.toggle('hidden', num >= 6.5);
+    }
+
+    function renderStepperRow(id, label, value, min, max, colorClass) {
+      return `
+        <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+          <span class="text-xs font-bold text-slate-700">${label}</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="stepValue('${id}', -0.5, ${min}, ${max})" class="w-11 h-11 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center active:scale-95 shadow-sm">−</button>
+            <span id="${id}" data-val="${value}" class="w-14 text-center text-sm font-extrabold ${colorClass}">${value.toFixed(1)}h</span>
+            <button type="button" onclick="stepValue('${id}', 0.5, ${min}, ${max})" class="w-11 h-11 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center active:scale-95 shadow-sm">＋</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTodayTab() {
+      const ds = state.selectedDate;
+      const day = getOrCreateDay(ds);
+      const dt = parseDate(ds);
+      const dow = WEEKDAYS_JP[dt.getDay()];
+      const modeInfo = MODE_META[day.mode] || MODE_META.normal;
+      const evInfo = EVENT_META[day.eventType] || EVENT_META.none;
+      const { patternName, patternBadge, timeline } = getPatternAndTimeline(day);
+
+      const rep = day.report || {
+        shiftActual: day.shiftHours,
+        studyActual: day.studyPlan,
+        hobbyActual: day.hobbyPlan,
+        sleepHours: 7.0,
+        fatigue: 2,
+        note: ''
+      };
+
+      let resultCardHtml = '';
+      if (state.lastRescheduleResult && state.lastRescheduleResult.date === ds) {
+        const res = state.lastRescheduleResult;
+        resultCardHtml = `
+          <div class="bg-white rounded-2xl p-4 border-2 border-indigo-300 shadow-sm space-y-2 animate-fade-in">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                <h3 class="text-sm font-extrabold text-slate-900">翌日以降 自動リスケジュール結果</h3>
+              </div>
+              <span class="text-[11px] font-semibold text-slate-400">${res.savedAt}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${res.changes.map(c => {
+                const st = c.type === 'brake' ? 'bg-amber-50 text-amber-900 border-amber-200'
+                  : c.type === 'recovery' ? 'bg-indigo-50 text-indigo-900 border-indigo-200'
+                  : c.type === 'surplus' ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                  : 'bg-slate-50 text-slate-700 border-slate-200';
+                return `<div class="text-xs leading-relaxed p-2.5 rounded-xl border font-medium ${st}">${c.text}</div>`;
+              }).join('')}
+              ${res.alerts.map(a => `
+                <div class="text-xs leading-relaxed p-2.5 rounded-xl border bg-rose-50 text-rose-700 border-rose-200 font-bold">${a}</div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <!-- 日付切り替えバー（前日／今日／翌日） -->
+        <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
+          <button onclick="changeSelectedDate(-1)" class="min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition" aria-label="前日">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="flex-1 text-center">
+            <div class="flex items-center justify-center gap-1.5">
+              <span class="text-base font-extrabold text-slate-900">${dt.getFullYear()}年${dt.getMonth()+1}月${dt.getDate()}日</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded-md ${dt.getDay()===0 ? 'bg-rose-100 text-rose-600' : dt.getDay()===6 ? 'bg-sky-100 text-sky-600' : 'bg-slate-100 text-slate-600'}">${dow}</span>
+            </div>
+            <div class="flex items-center justify-center gap-2 mt-1">
+              <input type="date" value="${ds}" onchange="onPickDate(this.value)" class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md cursor-pointer focus:outline-none" />
+              <button onclick="jumpToDec1OrToday()" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">12/1へ</button>
+            </div>
+          </div>
+          <button onclick="changeSelectedDate(1)" class="min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition" aria-label="翌日">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        ${resultCardHtml}
+
+        <!-- 今日の自動判定パターン＆タイムライン -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${modeInfo.badge}">${modeInfo.label}</span>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${patternBadge}">${patternName}</span>
+            ${day.eventType !== 'none' ? `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${evInfo.badge}">${evInfo.label}</span>` : ''}
+          </div>
+
+          ${day.adjustedReason ? `
+            <div class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
+              ⚡ 自動調整適用中：${day.adjustedReason}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-amber-50/70 rounded-xl p-2.5 text-center border border-amber-100">
+              <p class="text-[10px] font-bold text-amber-700">バイトシフト</p>
+              <p class="text-lg font-extrabold ${day.shiftHours > 0 ? 'text-amber-700' : 'text-slate-400'}">${day.shiftHours.toFixed(1)}<span class="text-xs">h</span></p>
+            </div>
+            <div class="bg-indigo-50/70 rounded-xl p-2.5 text-center border border-indigo-100">
+              <p class="text-[10px] font-bold text-indigo-600">推奨 自己研鑽</p>
+              <p class="text-lg font-extrabold text-indigo-700">${day.studyPlan.toFixed(1)}<span class="text-xs">h</span></p>
+            </div>
+            <div class="bg-emerald-50/70 rounded-xl p-2.5 text-center border border-emerald-100">
+              <p class="text-[10px] font-bold text-emerald-600">${day.workout ? '筋トレ＋趣味' : '推奨 趣味枠'}</p>
+              <p class="text-lg font-extrabold text-emerald-700">${day.hobbyPlan.toFixed(1)}<span class="text-xs">h</span></p>
+            </div>
+          </div>
+
+          ${day.memo ? `<p class="text-xs text-slate-700 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 font-medium">${day.memo}</p>` : ''}
+
+          <!-- タイムライン表示 -->
+          <div class="pt-1">
+            <p class="text-xs font-extrabold text-slate-700 mb-2">本日のタイムライン（21:00〜22:00 彼女枠固定）</p>
+            <div class="space-y-1.5 border-l-2 border-indigo-200 pl-3 ml-1">
+              ${timeline.map(item => `
+                <div class="flex items-center justify-between gap-2 text-xs py-1">
+                  <span class="font-mono text-[11px] text-slate-400 shrink-0">${item.time}</span>
+                  <span class="text-slate-700 font-medium flex-1 leading-snug">${item.task}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${item.color}">${item.tag}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- 日報入力フォーム -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h2 class="text-sm font-extrabold text-slate-900">日報入力（実績記録）</h2>
+            ${day.report ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">✓ 記録済み</span>` : `<span class="text-[11px] font-semibold text-slate-400">未入力</span>`}
+          </div>
+
+          <div class="space-y-2.5">
+            ${renderStepperRow('repStudy', '自己研鑽 実績', rep.studyActual, 0, 12, 'text-indigo-700')}
+            ${renderStepperRow('repHobby', '趣味 実績（筋トレ・釣り）', rep.hobbyActual, 0, 12, 'text-emerald-700')}
+            ${renderStepperRow('repShift', 'アルバイト 実績', rep.shiftActual, 0, 12, 'text-amber-700')}
+          </div>
+
+          <!-- 睡眠時間スライダー -->
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="repSleep" class="text-xs font-bold text-slate-700">睡眠時間（6.5h未満で翌日回復モード）</label>
+              <span id="repSleepVal" class="text-base font-extrabold ${rep.sleepHours < 6.5 ? 'text-rose-600' : 'text-emerald-600'}">${rep.sleepHours.toFixed(1)}h</span>
+            </div>
+            <input id="repSleep" type="range" min="3.0" max="11.0" step="0.5" value="${rep.sleepHours}" oninput="onSleepRangeInput(this.value)" class="w-full h-2.5 bg-slate-200 rounded-lg cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-semibold">
+              <span>3.0h</span><span>6.5h(死守)</span><span>8.0h</span><span>11.0h</span>
+            </div>
+            <p id="sleepWarnText" class="${rep.sleepHours < 6.5 ? '' : 'hidden'} text-[11px] font-bold text-rose-600 mt-1.5">
+              ⚠️ 6.5時間未満です。保存すると翌日に回復モードが自動適用されます。
+            </p>
+          </div>
+
+          <!-- 疲労度タップボタン（1〜5） -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-slate-700">疲労度（4以上で翌日ブレーキ）</span>
+              <span class="text-[11px] text-slate-400">1:元気 〜 5:限界</span>
+            </div>
+            <div id="repFatigue" data-val="${rep.fatigue}" class="flex gap-1.5">
+              ${[1, 2, 3, 4, 5].map(lv => {
+                const active = rep.fatigue === lv;
+                const color = lv >= 4 ? 'bg-rose-600 text-white border-rose-600' : 'bg-indigo-600 text-white border-indigo-600';
+                return `
+                  <button type="button" data-level="${lv}" onclick="selectFatigue(${lv})"
+                    class="flex-1 min-h-[44px] rounded-xl text-sm font-extrabold border transition ${active ? color + ' shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                    ${lv}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- メモ -->
+          <div>
+            <label for="repNote" class="block text-xs font-bold text-slate-700 mb-1">メモ・振り返り</label>
+            <textarea id="repNote" rows="2" placeholder="例：簿記の連結会計過去問が解けるようになった" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">${rep.note || ''}</textarea>
+          </div>
+
+          <button onclick="handleSaveDailyReport()" class="w-full min-h-[50px] py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-extrabold text-sm shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>日報を保存して翌日以降を再計算</span>
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. タブ2：「シフト一括」★ 1ヶ月分事前入力・スタンプUI
+    // =========================================================================
+    function onChangeBulkMonth(ym) {
+      state.bulkYm = ym;
+      initBulkDraftForMonth(ym, true);
+      saveState();
+      renderCurrentTab();
+    }
+
+    function selectBulkStamp(val) {
+      bulkUI.activeStamp = val;
+      renderCurrentTab();
+    }
+
+    function onCustomStampChange(val) {
+      const num = parseFloat(val);
+      if (!isNaN(num) && num >= 0 && num <= 14) {
+        bulkUI.customHours = roundHalf(num);
+        bulkUI.activeStamp = 'custom';
+      }
+    }
+
+    function paintBulkCell(dateStr) {
+      const day = getOrCreateDay(dateStr);
+      if (day.report) {
+        showToast('日報入力済みの日は実績保護のため変更できません', 'warn');
+        return;
+      }
+      const hours = bulkUI.activeStamp === 'custom' ? bulkUI.customHours : bulkUI.activeStamp;
+      bulkUI.draftShifts[dateStr] = hours;
+      bulkUI.dirty = true;
+      renderCurrentTab();
+    }
+
+    function toggleBulkWeekday(dow) {
+      const idx = bulkUI.selectedWeekdays.indexOf(dow);
+      if (idx >= 0) bulkUI.selectedWeekdays.splice(idx, 1);
+      else bulkUI.selectedWeekdays.push(dow);
+      renderCurrentTab();
+    }
+
+    function changeBulkWeekdayHours(val) {
+      bulkUI.weekdayHours = parseFloat(val);
+    }
+
+    function applyBulkWeekdays() {
+      const ym = bulkUI.ym;
+      const [y, m] = ym.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      let count = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${ym}-${String(d).padStart(2, '0')}`;
+        const existing = getOrCreateDay(ds);
+        if (existing.report) continue;
+        const dow = parseDate(ds).getDay();
+        if (bulkUI.selectedWeekdays.includes(dow)) {
+          bulkUI.draftShifts[ds] = bulkUI.weekdayHours;
+          count++;
+        }
+      }
+      bulkUI.dirty = true;
+      renderCurrentTab();
+      showToast(`選択曜日の ${count} 日に ${bulkUI.weekdayHours}h をセットしました`, 'success');
+    }
+
+    function setBulkMonthMode(mode) {
+      bulkUI.draftMode = mode;
+      bulkUI.dirty = true;
+      renderCurrentTab();
+    }
+
+    function clearBulkMonthShifts() {
+      const ym = bulkUI.ym;
+      const [y, m] = ym.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${ym}-${String(d).padStart(2, '0')}`;
+        const existing = getOrCreateDay(ds);
+        if (!existing.report) {
+          bulkUI.draftShifts[ds] = 0;
+        }
+      }
+      bulkUI.dirty = true;
+      renderCurrentTab();
+      showToast('未入力日のシフトをすべて0hにクリアしました', 'success');
+    }
+
+    function renderShiftBulkTab() {
+      const ym = bulkUI.ym;
+      const [y, m] = ym.split('-').map(Number);
+      const firstDay = new Date(y, m - 1, 1).getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const preview = calcBulkDraftPreview();
+
+      const shiftPct = Math.min(100, Math.round((preview.shiftTotal / 80) * 100));
+      const isOver80 = preview.shiftTotal > 80;
+      const intensityFilled = Math.round(preview.intensity);
+
+      const stamps = [
+        { val: 0, label: '休み 0h', style: 'bg-slate-100 text-slate-700 border-slate-300' },
+        { val: 4, label: '4h', style: 'bg-amber-50 text-amber-800 border-amber-300' },
+        { val: 5, label: '5h', style: 'bg-amber-100 text-amber-900 border-amber-400' },
+        { val: 6, label: '6h', style: 'bg-orange-100 text-orange-900 border-orange-400' },
+        { val: 8, label: '8h', style: 'bg-rose-100 text-rose-800 border-rose-400' }
+      ];
+
+      let cellsHtml = '';
+      for (let i = 0; i < firstDay; i++) {
+        cellsHtml += `<div class="h-14 rounded-xl bg-slate-50/50"></div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${ym}-${String(d).padStart(2, '0')}`;
+        const day = getOrCreateDay(ds);
+        const dow = (firstDay + d - 1) % 7;
+        const val = day.report ? day.report.shiftActual : (bulkUI.draftShifts[ds] || 0);
+        const locked = !!day.report;
+
+        let cellBg = 'bg-white border-slate-200';
+        if (locked) cellBg = 'bg-slate-100 border-slate-200 opacity-70';
+        else if (val >= 7) cellBg = 'bg-rose-50 border-rose-300';
+        else if (val >= 5) cellBg = 'bg-amber-50 border-amber-300';
+        else if (val > 0) cellBg = 'bg-yellow-50 border-yellow-300';
+
+        cellsHtml += `
+          <button type="button" onclick="paintBulkCell('${ds}')"
+            class="h-14 rounded-xl border p-1 flex flex-col items-center justify-between transition active:scale-90 ${cellBg}">
+            <span class="text-[11px] font-bold leading-none ${dow===0 ? 'text-rose-500' : dow===6 ? 'text-sky-600' : 'text-slate-600'}">${d}</span>
+            ${val > 0
+              ? `<span class="text-xs font-extrabold ${val >= 7 ? 'text-rose-700' : 'text-amber-800'}">${val}h</span>`
+              : `<span class="text-[10px] font-semibold text-slate-300">休</span>`
+            }
+            ${locked ? `<span class="text-[8px] font-bold text-emerald-600 leading-none">済</span>` : `<span class="h-1"></span>`}
+          </button>
+        `;
+      }
+
+      // 確定後のサマリーカード
+      let summaryCardHtml = '';
+      if (state.lastBulkConfirmSummary && state.lastBulkConfirmSummary.ym === ym && !bulkUI.dirty) {
+        const s = state.lastBulkConfirmSummary;
+        summaryCardHtml = `
+          <div class="bg-white rounded-2xl p-4 border-2 border-emerald-300 shadow-sm space-y-2 animate-fade-in">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-700">✓ ${s.label} シフト確定＆自動生成完了</span>
+              <span class="text-[10px] text-slate-400">${s.confirmedAt}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-amber-50 rounded-xl p-2">
+                <p class="text-[10px] text-amber-700 font-bold">バイト合計</p>
+                <p class="text-sm font-extrabold text-amber-900">${s.totalShift}h<span class="text-[10px] font-semibold"> (${s.shiftDays}日)</span></p>
+              </div>
+              <div class="bg-indigo-50 rounded-xl p-2">
+                <p class="text-[10px] text-indigo-600 font-bold">生成 研鑽枠</p>
+                <p class="text-sm font-extrabold text-indigo-800">${s.totalStudyPlan}h</p>
+              </div>
+              <div class="bg-emerald-50 rounded-xl p-2">
+                <p class="text-[10px] text-emerald-700 font-bold">筋トレ自動配置</p>
+                <p class="text-sm font-extrabold text-emerald-800">${s.workoutDays}回</p>
+              </div>
+            </div>
+            ${s.protectedCount > 0 ? `<p class="text-[11px] text-slate-500">※ 日報入力済みの ${s.protectedCount} 日分は実績を保護しました。</p>` : ''}
+            ${s.overloadWarning ? `<div class="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-2.5 rounded-xl">${s.overloadWarning}</div>` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <!-- 対象月セレクター -->
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-slate-700 shrink-0">対象月</span>
+          <select onchange="onChangeBulkMonth(this.value)" class="flex-1 min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-extrabold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            ${state.roadmap.map(r => `<option value="${r.ym}" ${r.ym === ym ? 'selected' : ''}>${r.label}（${r.modeText}）</option>`).join('')}
+          </select>
+        </div>
+
+        <!-- 上部固定 リアルタイム集計バー -->
+        <div class="sticky top-[57px] z-20 bg-white/95 backdrop-blur-md rounded-2xl p-3.5 shadow-md border ${isOver80 ? 'border-rose-300 ring-2 ring-rose-100' : 'border-indigo-100'} space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+              <span class="text-slate-700">月間バイト合計（目安80h）</span>
+              <span class="${isOver80 ? 'text-rose-600' : 'text-amber-700'}">${preview.shiftTotal}h / 80h (${preview.shiftDays}日)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all ${isOver80 ? 'bg-rose-500' : 'bg-amber-500'}" style="width:${shiftPct}%"></div>
+            </div>
+            ${isOver80 ? `<p class="text-[11px] font-extrabold text-rose-600 mt-1">⚠️ 80時間を超過しています！睡眠や資格学習が圧迫されます。</p>` : ''}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <div class="bg-indigo-50/70 rounded-xl px-2.5 py-1.5 flex items-center justify-between border border-indigo-100">
+              <span class="text-[10px] font-bold text-indigo-700">推奨研鑽枠</span>
+              <span class="text-sm font-extrabold text-indigo-800">${preview.estStudyTotal}h</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl px-2.5 py-1.5 flex items-center justify-between border border-slate-200/70">
+              <span class="text-[10px] font-bold text-slate-600">月間強度</span>
+              <div class="flex items-center gap-0.5">
+                ${[1,2,3,4,5].map(i => `<span class="w-2.5 h-2.5 rounded-sm ${i <= intensityFilled ? (preview.intensity >= 4.5 ? 'bg-rose-500' : preview.intensity >= 4.0 ? 'bg-amber-500' : 'bg-indigo-500') : 'bg-slate-200'}"></span>`).join('')}
+                <span class="text-[11px] font-extrabold text-slate-700 ml-1">${preview.intensity.toFixed(1)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        ${summaryCardHtml}
+
+        <!-- スタンプ式（ブラシ式）クイック入力パネル -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold text-slate-800">① スタンプを選んで日付をポンポン塗る</h2>
+            ${bulkUI.dirty ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">未確定の変更あり</span>` : ''}
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            ${stamps.map(st => {
+              const active = bulkUI.activeStamp === st.val;
+              return `
+                <button type="button" onclick="selectBulkStamp(${st.val})"
+                  class="min-h-[44px] rounded-xl text-xs font-extrabold border-2 transition active:scale-95 ${
+                    active ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : st.style
+                  }">
+                  ${st.label}
+                </button>
+              `;
+            }).join('')}
+            <!-- カスタム時間スタンプ -->
+            <div onclick="selectBulkStamp('custom')"
+              class="min-h-[44px] rounded-xl px-2 border-2 flex items-center justify-center gap-1 cursor-pointer transition ${
+                bulkUI.activeStamp === 'custom' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-300'
+              }">
+              <input type="number" step="0.5" min="0" max="14" value="${bulkUI.customHours}"
+                onclick="event.stopPropagation(); selectBulkStamp('custom');"
+                onchange="onCustomStampChange(this.value)"
+                class="w-11 text-center text-xs font-extrabold rounded-md py-0.5 text-slate-900 bg-white border border-slate-200" />
+              <span class="text-[11px] font-bold">h</span>
+            </div>
+          </div>
+
+          <!-- タップ塗りカレンダー -->
+          <div class="pt-1">
+            <div class="grid grid-cols-7 gap-1 text-center mb-1">
+              ${WEEKDAYS_JP.map((w, i) => `<div class="text-[10px] font-bold ${i===0 ? 'text-rose-500' : i===6 ? 'text-sky-600' : 'text-slate-400'}">${w}</div>`).join('')}
+            </div>
+            <div class="grid grid-cols-7 gap-1">
+              ${cellsHtml}
+            </div>
+          </div>
+        </div>
+
+        <!-- 便利補助パネル：曜日一括セット＆月モード切替 -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3.5">
+          <div>
+            <p class="text-xs font-extrabold text-slate-800 mb-2">② 曜日で一括セット</p>
+            <div class="grid grid-cols-7 gap-1 mb-2">
+              ${WEEKDAYS_JP.map((w, idx) => {
+                const act = bulkUI.selectedWeekdays.includes(idx);
+                return `
+                  <button type="button" onclick="toggleBulkWeekday(${idx})"
+                    class="min-h-[40px] rounded-xl text-xs font-extrabold border transition ${
+                      act ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200'
+                    }">${w}</button>
+                `;
+              }).join('')}
+            </div>
+            <div class="flex items-center gap-2">
+              <select onchange="changeBulkWeekdayHours(this.value)" class="min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800">
+                ${[0, 3, 4, 4.5, 5, 5.5, 6, 7, 8].map(h => `<option value="${h}" ${bulkUI.weekdayHours === h ? 'selected' : ''}>${h === 0 ? '休み (0h)' : h + '時間'}</option>`).join('')}
+              </select>
+              <button type="button" onclick="applyBulkWeekdays()" class="flex-1 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold transition active:scale-95">
+                選択曜日に一括反映
+              </button>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-3">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-xs font-extrabold text-slate-800">③ この月の時期モード</p>
+              <button type="button" onclick="clearBulkMonthShifts()" class="text-[11px] font-bold text-rose-600 hover:underline px-2 py-1">シフト全クリア</button>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" onclick="setBulkMonthMode('keep')"
+                class="min-h-[44px] rounded-xl text-[11px] font-extrabold border transition ${
+                  bulkUI.draftMode === 'keep' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200'
+                }">既存維持</button>
+              ${Object.entries(MODE_META).map(([key, meta]) => `
+                <button type="button" onclick="setBulkMonthMode('${key}')"
+                  class="min-h-[44px] rounded-xl text-[11px] font-extrabold border transition ${
+                    bulkUI.draftMode === key ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200'
+                  }">${meta.label}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- 確定＆一括自動生成ボタン -->
+        <button type="button" onclick="handleConfirmBulkMonth()" class="w-full min-h-[54px] py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-extrabold text-sm shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          <span>この月のシフトを確定してスケジュール自動生成</span>
+        </button>
+      `;
+    }
+
+    // =========================================================================
+    // 10. タブ3：「カレンダー」＋ 日付詳細モーダル
+    // =========================================================================
+    function changeCalendarMonth(delta) {
+      let y = state.calendarYear;
+      let m = state.calendarMonth + delta;
+      if (m > 12) { m = 1; y++; }
+      else if (m < 1) { m = 12; y--; }
+      state.calendarYear = y;
+      state.calendarMonth = m;
+      saveState();
+      renderCurrentTab();
+    }
+
+    function renderCalendarTab() {
+      const y = state.calendarYear;
+      const m = state.calendarMonth;
+      const sum = getMonthSummary(y, m);
+      const shiftPct = Math.min(100, Math.round((sum.shiftTotal / 80) * 100));
+      const shiftOver = sum.shiftTotal > 80;
+
+      const firstDay = new Date(y, m - 1, 1).getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+
+      let cellsHtml = '';
+      for (let i = 0; i < firstDay; i++) {
+        cellsHtml += `<div class="h-[80px] rounded-xl bg-slate-50/50"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const day = getOrCreateDay(ds);
+        const dow = (firstDay + d - 1) % 7;
+        const shiftVal = day.report ? day.report.shiftActual : day.shiftHours;
+        const studyVal = day.report ? day.report.studyActual : day.studyPlan;
+        const isSel = ds === state.selectedDate;
+
+        cellsHtml += `
+          <button type="button" onclick="openDayModal('${ds}')"
+            class="h-[80px] p-1 rounded-xl border text-left flex flex-col justify-between transition active:scale-95 ${
+              isSel ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/30'
+              : day.mode === 'exam' ? 'border-rose-200 bg-rose-50/30'
+              : day.mode === 'long_break' ? 'border-emerald-200 bg-emerald-50/20'
+              : 'border-slate-200/80 bg-white'
+            }">
+            <div class="flex items-center justify-between w-full leading-none">
+              <span class="text-[11px] font-extrabold ${dow===0 ? 'text-rose-500' : dow===6 ? 'text-sky-600' : 'text-slate-700'}">${d}</span>
+              <div class="flex items-center gap-0.5">
+                ${day.recoveryMode ? `<span class="text-[9px]" title="回復モード">🛡️</span>` : ''}
+                ${day.report ? `<span class="text-[10px] text-emerald-600 font-extrabold">✓</span>` : ''}
+              </div>
+            </div>
+            <div class="w-full space-y-0.5 overflow-hidden">
+              ${shiftVal > 0 ? `<div class="text-[9px] font-extrabold px-1 rounded bg-amber-100 text-amber-800 truncate">[バ]${shiftVal}h</div>` : ''}
+              ${studyVal > 0 ? `<div class="text-[9px] font-extrabold px-1 rounded bg-indigo-100 text-indigo-700 truncate">[研]${studyVal}h</div>` : ''}
+              <div class="flex items-center gap-0.5 flex-wrap">
+                ${day.workout && !day.recoveryMode ? `<span class="text-[8px] font-extrabold px-1 rounded bg-emerald-100 text-emerald-700">[筋]</span>` : ''}
+                ${day.eventType === 'fishing' ? `<span class="text-[8px] font-extrabold px-1 rounded bg-sky-100 text-sky-700">[釣]</span>` : ''}
+                ${day.eventType === 'partner' ? `<span class="text-[8px] font-extrabold px-1 rounded bg-pink-100 text-pink-700">[彼]</span>` : ''}
+                ${day.eventType === 'exam_day' ? `<span class="text-[8px] font-extrabold px-1 rounded bg-rose-600 text-white">★試</span>` : ''}
+              </div>
+            </div>
+          </button>
+        `;
+      }
+
+      return `
+        <!-- 月間ヘッダー＆サマリー -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <button onclick="changeCalendarMonth(-1)" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <div class="text-center">
+              <h2 class="text-base font-extrabold text-slate-900">${y}年 ${m}月</h2>
+              <button onclick="state.bulkYm='${sum.ym}'; switchTab('shift_bulk');" class="text-[11px] font-bold text-indigo-600 underline mt-0.5">この月のシフトを一括編集 →</button>
+            </div>
+            <button onclick="changeCalendarMonth(1)" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-extrabold mb-1">
+              <span class="text-slate-600">バイト合計（上限80h）</span>
+              <span class="${shiftOver ? 'text-rose-600' : 'text-amber-700'}">${sum.shiftTotal}h / 80h ${shiftOver ? '⚠️超過' : ''}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${shiftOver ? 'bg-rose-500' : 'bg-amber-500'}" style="width:${shiftPct}%"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-indigo-50/70 rounded-xl p-2 text-center border border-indigo-100">
+              <p class="text-[10px] font-bold text-indigo-600">研鑽 実績/予定</p>
+              <p class="text-xs font-extrabold text-indigo-800">${sum.studyActualTotal}h <span class="text-[10px] font-normal text-indigo-500">/ ${sum.studyPlanTotal}h</span></p>
+            </div>
+            <div class="bg-emerald-50/70 rounded-xl p-2 text-center border border-emerald-100">
+              <p class="text-[10px] font-bold text-emerald-600">趣味 実績/目標</p>
+              <p class="text-xs font-extrabold text-emerald-800">${sum.hobbyActualTotal}h <span class="text-[10px] font-normal text-emerald-500">/ ${sum.hobbyTarget}h</span></p>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2 text-center border border-slate-100">
+              <p class="text-[10px] font-bold text-slate-500">平均睡眠</p>
+              <p class="text-xs font-extrabold ${sum.avgSleep !== null && sum.avgSleep < 6.5 ? 'text-rose-600' : 'text-slate-800'}">${sum.avgSleep !== null ? sum.avgSleep + 'h' : '--'}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- カレンダーグリッド -->
+        <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200/80">
+          <div class="grid grid-cols-7 gap-1 text-center mb-1.5">
+            ${WEEKDAYS_JP.map((w, i) => `<div class="text-[10px] font-bold ${i===0 ? 'text-rose-500' : i===6 ? 'text-sky-600' : 'text-slate-400'}">${w}</div>`).join('')}
+          </div>
+          <div class="grid grid-cols-7 gap-1">
+            ${cellsHtml}
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2.5 mt-3 pt-2.5 border-t border-slate-100 text-[10px] text-slate-500 font-bold">
+            <span class="px-1 rounded bg-amber-100 text-amber-800">[バ]バイト</span>
+            <span class="px-1 rounded bg-indigo-100 text-indigo-700">[研]研鑽</span>
+            <span class="px-1 rounded bg-emerald-100 text-emerald-700">[筋]筋トレ</span>
+            <span class="px-1 rounded bg-sky-100 text-sky-700">[釣]釣り</span>
+            <span class="px-1 rounded bg-pink-100 text-pink-700">[彼]彼女</span>
+            <span>🛡️回復</span>
+            <span class="text-emerald-600">✓日報済</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function openDayModal(dateStr) {
+      const day = getOrCreateDay(dateStr);
+      const dt = parseDate(dateStr);
+      const dow = WEEKDAYS_JP[dt.getDay()];
+
+      document.getElementById('dayModalContent').innerHTML = `
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <p class="text-[11px] font-bold text-indigo-600">日別詳細＆個別調整</p>
+            <h3 class="text-lg font-extrabold text-slate-900">${dt.getFullYear()}年${dt.getMonth()+1}月${dt.getDate()}日（${dow}）</h3>
+          </div>
+          <button onclick="closeDayModal()" class="w-11 h-11 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div class="space-y-4">
+          <!-- 個別シフト -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">アルバイトシフト時間</label>
+            <div class="flex items-center justify-between bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2">
+              <button type="button" onclick="stepValue('modalShift', -0.5, 0, 12)" class="w-11 h-11 rounded-xl bg-white border border-amber-200 font-bold text-lg text-amber-800 shadow-sm">−</button>
+              <span id="modalShift" data-val="${day.shiftHours}" class="text-xl font-extrabold text-amber-800">${day.shiftHours.toFixed(1)}h</span>
+              <button type="button" onclick="stepValue('modalShift', 0.5, 0, 12)" class="w-11 h-11 rounded-xl bg-white border border-amber-200 font-bold text-lg text-amber-800 shadow-sm">＋</button>
+            </div>
+          </div>
+
+          <!-- 時期モード -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">時期モード</label>
+            <div id="modalModeGroup" data-val="${day.mode}" class="grid grid-cols-3 gap-2">
+              ${Object.entries(MODE_META).map(([k, v]) => `
+                <button type="button" data-mode="${k}" onclick="selectModalOption('modalModeGroup','mode','${k}')"
+                  class="min-h-[44px] rounded-xl text-xs font-extrabold border transition ${day.mode === k ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">${v.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- イベント＆筋トレ -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">イベントタグ</label>
+            <div id="modalEventGroup" data-val="${day.eventType}" class="grid grid-cols-2 gap-2">
+              ${Object.entries(EVENT_META).map(([k, v]) => `
+                <button type="button" data-event="${k}" onclick="selectModalOption('modalEventGroup','event','${k}')"
+                  class="min-h-[44px] rounded-xl text-xs font-extrabold border transition ${day.eventType === k ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">${v.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-3 cursor-pointer">
+            <span class="text-xs font-bold text-emerald-900">筋トレ予定日にする（[筋]）</span>
+            <input id="modalWorkout" type="checkbox" ${day.workout ? 'checked' : ''} class="w-5 h-5 accent-emerald-600 cursor-pointer" />
+          </label>
+
+          <!-- イベントメモ -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">イベント・予定メモ</label>
+            <input id="modalMemo" type="text" value="${(day.memo || '').replace(/"/g, '&quot;')}" placeholder="例：基本情報 過去問演習" class="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button onclick="jumpToReportFromModal('${dateStr}')" class="flex-1 min-h-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs transition">
+              日報画面へ →
+            </button>
+            <button onclick="saveDayModal('${dateStr}')" class="flex-[1.5] min-h-[48px] rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-md shadow-indigo-200 transition">
+              保存して再計算
+            </button>
+          </div>
+        </div>
+      `;
+
+      const backdrop = document.getElementById('dayModalBackdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function selectModalOption(groupId, dataAttr, val) {
+      const group = document.getElementById(groupId);
+      group.dataset.val = val;
+      group.querySelectorAll('button').forEach(btn => {
+        const isAct = btn.dataset[dataAttr] === val;
+        btn.className = `min-h-[44px] rounded-xl text-xs font-extrabold border transition ${
+          isAct ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200'
+        }`;
+      });
+    }
+
+    function saveDayModal(dateStr) {
+      const day = getOrCreateDay(dateStr);
+      const shiftHours = parseFloat(document.getElementById('modalShift').dataset.val);
+      const mode = document.getElementById('modalModeGroup').dataset.val;
+      const eventType = document.getElementById('modalEventGroup').dataset.val;
+      const workout = document.getElementById('modalWorkout').checked;
+      const memo = document.getElementById('modalMemo').value.trim();
+
+      const plan = calculateDayPlan(dateStr, mode, shiftHours, eventType, workout);
+      day.shiftHours = shiftHours;
+      day.mode = mode;
+      day.eventType = eventType;
+      day.workout = workout;
+      day.memo = memo;
+      day.studyPlan = plan.studyPlan;
+      day.hobbyPlan = plan.hobbyPlan;
+      day.adjustedReason = '';
+      day.recoveryMode = false;
+
+      if (bulkUI.ym === dateStr.slice(0, 7)) {
+        bulkUI.draftShifts[dateStr] = shiftHours;
+      }
+
+      saveState();
+      closeDayModal();
+      renderCurrentTab();
+      showToast(`${dateStr.slice(5)} の予定を更新しました（研鑽 ${plan.studyPlan}h）`, 'success');
+    }
+
+    function jumpToReportFromModal(dateStr) {
+      closeDayModal();
+      state.selectedDate = dateStr;
+      state.activeTab = 'today';
+      state.lastRescheduleResult = null;
+      saveState();
+      renderCurrentTab();
+    }
+
+    function closeDayModal() {
+      const el = document.getElementById('dayModalBackdrop');
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 11. タブ4：「ロードマップ」
+    // =========================================================================
+    function toggleGoalDone(id) {
+      const g = state.goals.find(item => item.id === id);
+      if (!g) return;
+      g.completed = !g.completed;
+      g.status = g.completed ? '完了' : '進行中';
+      saveState();
+      renderCurrentTab();
+    }
+
+    function cycleGoalStatus(id) {
+      const statuses = ['未着手', '進行中', '維持中', '完了'];
+      const g = state.goals.find(item => item.id === id);
+      if (!g) return;
+      g.status = statuses[(statuses.indexOf(g.status) + 1) % statuses.length];
+      g.completed = g.status === '完了';
+      saveState();
+      renderCurrentTab();
+    }
+
+    function toggleRoadmapDone(ym) {
+      const rm = state.roadmap.find(r => r.ym === ym);
+      if (!rm) return;
+      rm.done = !rm.done;
+      saveState();
+      renderCurrentTab();
+    }
+
+    function renderRoadmapTab() {
+      const doneCount = state.goals.filter(g => g.completed).length;
+
+      return `
+        <!-- やりたいこと8項目 -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-extrabold text-slate-900">やりたいこと8項目</h2>
+            <span class="text-xs font-extrabold text-indigo-600">${doneCount} / ${state.goals.length} 完了</span>
+          </div>
+          <div class="space-y-2">
+            ${state.goals.map(g => {
+              const catStyle = g.category === '自己研鑽' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+              const stStyle = g.status === '完了' ? 'bg-emerald-600 text-white'
+                : g.status === '進行中' ? 'bg-indigo-100 text-indigo-700'
+                : g.status === '維持中' ? 'bg-sky-100 text-sky-700'
+                : 'bg-slate-100 text-slate-500';
+              return `
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-start gap-3 ${g.completed ? 'opacity-65' : ''}">
+                  <input type="checkbox" ${g.completed ? 'checked' : ''} onchange="toggleGoalDone('${g.id}')" class="mt-1 w-5 h-5 rounded accent-indigo-600 cursor-pointer shrink-0" />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                      <h3 class="text-sm font-extrabold text-slate-900 truncate ${g.completed ? 'line-through text-slate-400' : ''}">${g.name}</h3>
+                      <button onclick="cycleGoalStatus('${g.id}')" class="min-h-[30px] text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0 ${stStyle} transition active:scale-95">${g.status}</button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${catStyle}">${g.category}</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${g.priority}</span>
+                      <span class="text-[10px] text-slate-500 font-medium">${g.deadline}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- 17ヶ月マスター表 -->
+        <section class="space-y-2.5 pt-2">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-extrabold text-slate-900">17ヶ月マスターロードマップ</h2>
+            <span class="text-[11px] font-semibold text-slate-400">2026/12 〜 2028/04</span>
+          </div>
+          <div class="space-y-2">
+            ${state.roadmap.map(rm => {
+              const [y, m] = rm.ym.split('-').map(Number);
+              const sum = getMonthSummary(y, m);
+              const intBadge = rm.intensity >= 4.5 ? 'bg-rose-100 text-rose-700' : rm.intensity >= 4.0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700';
+              return `
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2 ${rm.done ? 'bg-slate-50 opacity-75' : ''}">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <input type="checkbox" ${rm.done ? 'checked' : ''} onchange="toggleRoadmapDone('${rm.ym}')" class="w-4 h-4 accent-indigo-600 cursor-pointer shrink-0" />
+                      <button onclick="state.bulkYm='${rm.ym}'; switchTab('shift_bulk');" class="text-sm font-extrabold text-indigo-700 hover:underline truncate">${rm.label}</button>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">${rm.modeText}</span>
+                    </div>
+                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${intBadge}">強度 ${rm.intensity.toFixed(1)}</span>
+                  </div>
+                  <p class="text-xs font-bold text-slate-800 pl-6">${rm.main}</p>
+                  <div class="grid grid-cols-2 gap-2 pl-6 text-[11px]">
+                    <div class="bg-indigo-50/60 rounded-lg px-2 py-1 text-indigo-800 font-semibold">
+                      研鑽：<b>${sum.studyActualTotal}h</b> / 目標${rm.studyTarget}h
+                    </div>
+                    <div class="bg-emerald-50/60 rounded-lg px-2 py-1 text-emerald-800 font-semibold">
+                      趣味：<b>${sum.hobbyActualTotal}h</b> / 目標${rm.hobbyTarget}h
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    // =========================================================================
+    // 12. タブ5：「分析・基準」
+    // =========================================================================
+    function renderAnalyticsTab() {
+      const cap = getWeekCapacity(state.selectedDate);
+      let zoneText = '標準ライン（88%前後・持続可能）';
+      let zoneClass = 'bg-indigo-50 text-indigo-800 border-indigo-200';
+      let barClass = 'bg-indigo-500';
+
+      if (cap.occupancyPct >= 95 || cap.wantTotal >= 32) {
+        zoneText = '危険ゾーン（95%〜 睡眠・同棲圧迫リスク）';
+        zoneClass = 'bg-rose-50 text-rose-700 border-rose-200';
+        barClass = 'bg-rose-500';
+      } else if (cap.occupancyPct >= 92 || cap.wantTotal >= 28) {
+        zoneText = '最高ライン（92%・連続2〜3週が限界）';
+        zoneClass = 'bg-amber-50 text-amber-800 border-amber-200';
+        barClass = 'bg-amber-500';
+      } else if (cap.occupancyPct <= 83 || cap.wantTotal <= 12) {
+        zoneText = '最低ライン（〜83%・余裕あり維持モード）';
+        zoneClass = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+        barClass = 'bg-emerald-500';
+      }
+
+      return `
+        <!-- 週間168時間タイムバジェット -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">週間168時間タイムバジェット</h2>
+              <p class="text-[11px] text-slate-400">対象週：${cap.monday.slice(5)} 〜 ${cap.sunday.slice(5)}</p>
+            </div>
+            <div class="text-right">
+              <span class="text-2xl font-extrabold ${cap.occupancyPct >= 92 ? 'text-rose-600' : 'text-indigo-700'}">${cap.occupancyPct}%</span>
+              <p class="text-[10px] font-bold text-slate-400">稼働率</p>
+            </div>
+          </div>
+
+          <div class="text-xs font-extrabold px-3 py-2 rounded-xl border ${zoneClass}">
+            ${zoneText}
+          </div>
+
+          <!-- 稼働率メーター（83%〜95%ゾーン表示） -->
+          <div>
+            <div class="w-full h-4 rounded-full bg-slate-100 overflow-hidden flex">
+              <div style="width:${(cap.sleepFixed/168)*100}%" class="bg-slate-400"></div>
+              <div style="width:${(cap.shiftWeek/168)*100}%" class="bg-amber-400"></div>
+              <div style="width:${(cap.studyUniFixed/168)*100}%" class="bg-sky-400"></div>
+              <div style="width:${((cap.lifeFixed+cap.partnerFixed)/168)*100}%" class="bg-pink-400"></div>
+              <div style="width:${(cap.wantTotal/168)*100}%" class="${barClass}"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-bold text-slate-400 mt-1">
+              <span>0%</span><span>83%(最低)</span><span>88%(標準)</span><span>92%(最高)</span><span class="text-rose-500">95%+(危険)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700">
+            <div class="flex justify-between bg-slate-50 px-2.5 py-2 rounded-xl"><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>睡眠(固定)</span><b>${cap.sleepFixed}h</b></div>
+            <div class="flex justify-between bg-slate-50 px-2.5 py-2 rounded-xl"><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>バイト</span><b>${cap.shiftWeek}h</b></div>
+            <div class="flex justify-between bg-slate-50 px-2.5 py-2 rounded-xl"><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>学業</span><b>${cap.studyUniFixed}h</b></div>
+            <div class="flex justify-between bg-slate-50 px-2.5 py-2 rounded-xl"><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-400"></span>生活21+彼女12</span><b>${cap.lifeFixed + cap.partnerFixed}h</b></div>
+            <div class="flex justify-between bg-indigo-50 px-2.5 py-2 rounded-xl text-indigo-800"><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ${barClass}"></span>やりたいこと枠</span><b>${cap.wantTotal}h</b></div>
+            <div class="flex justify-between bg-emerald-50 px-2.5 py-2 rounded-xl text-emerald-800"><span>残る余白枠</span><b>${cap.freeMargin}h</b></div>
+          </div>
+        </div>
+
+        <!-- 最低ライン／最高ライン早見表 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+          <h2 class="text-sm font-extrabold text-slate-900">最低ライン / 最高ライン早見表</h2>
+          <table class="w-full text-[11px] text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-1.5">時期</th>
+                <th class="py-1.5">趣味(週)</th>
+                <th class="py-1.5">自己研鑽(週)</th>
+                <th class="py-1.5 text-right">実運用上限</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 font-semibold text-slate-700">
+              <tr><td class="py-2 font-extrabold text-indigo-700">通常期</td><td>2h 〜 8h</td><td>10h 〜 24h</td><td class="text-right font-extrabold">28h/週</td></tr>
+              <tr><td class="py-2 font-extrabold text-rose-600">テスト期</td><td>1h 〜 3h</td><td>0h 〜 3h</td><td class="text-right font-extrabold">5h/週</td></tr>
+              <tr><td class="py-2 font-extrabold text-emerald-700">長期休み</td><td>3h 〜 12h</td><td>20h 〜 40h</td><td class="text-right font-extrabold">48h/週</td></tr>
+            </tbody>
+          </table>
+          <div class="bg-slate-50 rounded-xl p-2.5 text-[11px] text-slate-600 space-y-1">
+            <p><b>1日上限（通常期）：</b> 平日バイトなし 3.5h / 平日バイトあり 1.0h / 休日 7.0h</p>
+            <p><b>安全ブレーキ：</b> 睡眠6.5h未満または疲労度4以上で翌日は自動で回復モード（0.5〜1.0h）</p>
+          </div>
+        </div>
+
+        <!-- 個人環境ダウンロード＆動作チェック -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">個人環境チェック・アプリDL</h2>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">単一HTML完結</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="downloadAppHtml()" class="min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-extrabold text-xs shadow-sm transition">HTML本体をDL</button>
+            <button onclick="runSelfCheck()" class="min-h-[44px] rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 border border-emerald-200 font-extrabold text-xs transition">動作チェック実行</button>
+          </div>
+          <div id="selfCheckResult" class="hidden space-y-1.5 pt-1"></div>
+          <div class="bg-slate-50 rounded-xl p-2.5 text-[11px] text-slate-600 space-y-1 leading-relaxed">
+            <p><b>PCでの確認：</b> DLした <code class="font-mono text-indigo-700">index.html</code> をダブルクリックしてブラウザで開くだけ。</p>
+            <p><b>スマホ導入：</b> <code class="font-mono text-indigo-700">index.html</code> を GitHub Pages 等に無料公開し、スマホブラウザで開いて「ホーム画面に追加」するとアプリ同様に動作します。</p>
+          </div>
+        </div>
+
+        <!-- JSONバックアップ・リセット -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-900">データバックアップ・管理</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyJsonExport()" class="min-h-[44px] rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-xs transition">JSONをコピー</button>
+            <button onclick="downloadJsonExport()" class="min-h-[44px] rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-xs transition">JSONダウンロード</button>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">JSONインポート（貼り付けて復元）</label>
+            <textarea id="importJsonBox" rows="2" placeholder='{"goals": ...}' class="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] font-mono"></textarea>
+            <button onclick="importJsonData()" class="mt-2 w-full min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs transition">インポートして反映</button>
+          </div>
+          <div class="pt-2 border-t border-slate-100">
+            <button onclick="requestResetData()" class="w-full min-h-[44px] rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-extrabold text-xs border border-rose-200 transition">初期データにリセットする</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 13. JSON入出力・確認モーダル・トースト通知
+    // =========================================================================
+    function downloadAppHtml() {
+      try {
+        const clone = document.documentElement.cloneNode(true);
+        // Tailwind CDN等が実行時に挿入したstyleタグを除外してクリーンなHTMLを出力
+        clone.querySelectorAll('style:not(#app-custom-style)').forEach(el => el.remove());
+        const main = clone.querySelector('#mainContent');
+        if (main) main.innerHTML = '';
+        const modalContent = clone.querySelector('#dayModalContent');
+        if (modalContent) modalContent.innerHTML = '';
+        const toast = clone.querySelector('#toastContainer');
+        if (toast) toast.innerHTML = '';
+        const dayModal = clone.querySelector('#dayModalBackdrop');
+        if (dayModal) {
+          dayModal.classList.add('hidden');
+          dayModal.classList.remove('flex');
+        }
+        const confirmModal = clone.querySelector('#confirmModalBackdrop');
+        if (confirmModal) {
+          confirmModal.classList.add('hidden');
+          confirmModal.classList.remove('flex');
+        }
+        const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('index.html をダウンロードしました', 'success');
+      } catch (e) {
+        console.error('downloadAppHtml error:', e);
+        showToast('HTMLダウンロードに失敗しました', 'error');
+      }
+    }
+
+    function runSelfCheck() {
+      const box = document.getElementById('selfCheckResult');
+      const results = [];
+      try {
+        localStorage.setItem('__lp_test__', 'ok');
+        const v = localStorage.getItem('__lp_test__');
+        localStorage.removeItem('__lp_test__');
+        results.push({ ok: v === 'ok', label: '端末ローカル保存（localStorage）' });
+      } catch (e) {
+        results.push({ ok: false, label: '端末ローカル保存（ブラウザ制限あり）' });
+      }
+      try {
+        const p = calculateDayPlan('2026-12-02', 'normal', 0, 'none', true);
+        results.push({ ok: p.studyPlan === 2.5 && p.hobbyPlan === 1.0, label: 'シフト連動・推奨時間計算エンジン' });
+      } catch (e) {
+        results.push({ ok: false, label: 'シフト連動・推奨時間計算エンジン' });
+      }
+      results.push({ ok: state.goals.length === 8 && state.roadmap.length === 17, label: '目標8項目・17ヶ月ロードマップ読込' });
+      results.push({ ok: true, label: `表示サイズ検出（幅 ${window.innerWidth}px・モバイル対応）` });
+
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML = results.map(r => `
+          <div class="flex items-center justify-between text-[11px] font-bold px-2.5 py-1.5 rounded-lg ${r.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+            <span>${r.label}</span>
+            <span>${r.ok ? '✓ OK' : '✕ 要確認'}</span>
+          </div>
+        `).join('');
+      }
+      const allOk = results.every(r => r.ok);
+      showToast(allOk ? 'すべての動作チェックが正常に完了しました' : '一部項目を確認してください', allOk ? 'success' : 'warn');
+    }
+
+    function copyJsonExport() {
+      const ta = document.createElement('textarea');
+      ta.value = JSON.stringify(state, null, 2);
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('JSONデータをクリップボードにコピーしました', 'success');
+      } catch (e) {
+        showToast('コピーに失敗しました', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadJsonExport() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `life_planner_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('バックアップJSONをダウンロードしました', 'success');
+    }
+
+    function importJsonData() {
+      const raw = document.getElementById('importJsonBox').value.trim();
+      if (!raw) {
+        showToast('JSONテキストを貼り付けてください', 'warn');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.goals || !parsed.roadmap || !parsed.days) throw new Error('Invalid format');
+        state = parsed;
+        initBulkDraftForMonth(state.bulkYm || '2026-12', true);
+        saveState();
+        renderCurrentTab();
+        showToast('データを正常にインポートしました', 'success');
+      } catch (e) {
+        showToast('JSONの形式が正しくありません', 'error');
+      }
+    }
+
+    function requestResetData() {
+      openConfirmModal(
+        '初期データにリセット',
+        'これまでの日報・シフト変更がすべて消去され、2026年12月の初期状態（バイト合計62h）に戻ります。よろしいですか？',
+        () => {
+          state = createInitialState();
+          initBulkDraftForMonth('2026-12', true);
+          saveState();
+          renderCurrentTab();
+          showToast('初期データにリセットしました', 'success');
+        }
+      );
+    }
+
+    function openConfirmModal(title, message, onOk) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirmModalOkBtn').onclick = () => {
+        closeConfirmModal();
+        if (confirmCallback) confirmCallback();
+      };
+      const el = document.getElementById('confirmModalBackdrop');
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const el = document.getElementById('confirmModalBackdrop');
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white',
+        warn: 'bg-amber-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      div.className = `${colors[type] || colors.success} text-xs font-extrabold px-4 py-3 rounded-2xl shadow-lg text-center animate-fade-in pointer-events-auto`;
+      div.textContent = message;
+      container.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transition = 'opacity 0.3s';
+        setTimeout(() => div.remove(), 300);
+      }, 2800);
+    }
+
+    // 初期描画
+    window.addEventListener('DOMContentLoaded', () => {
+      initBulkDraftForMonth(state.bulkYm || '2026-12', true);
+      renderCurrentTab();
+    });
+  </script>
+
+</body></html>
